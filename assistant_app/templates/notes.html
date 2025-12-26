@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notes</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <a href="/" class="back-btn">← Back</a>
+            <h1 class="title">📝 Notes</h1>
+        </header>
+
+        <main class="main-content">
+            <div class="notes-card card">
+                <div class="notes-controls">
+                    <button id="saveBtn" class="btn btn-primary">Save Notes</button>
+                    <button id="clearBtn" class="btn btn-secondary">Clear All</button>
+                </div>
+
+                <textarea id="notesArea" placeholder="Write your notes here..." rows="12"></textarea>
+
+                <div id="saveMessage" class="success-message" style="display: none;">
+                    ✓ Notes saved successfully!
+                </div>
+
+                <div id="errorMessage" class="error-message" style="display: none;"></div>
+            </div>
+        </main>
+
+        <footer class="footer">
+            <p>&copy; 2025 Your Assistant</p>
+        </footer>
+    </div>
+
+    <script>
+        // Load notes on page load
+        window.addEventListener('load', loadNotes);
+
+        async function loadNotes() {
+            try {
+                const response = await fetch('/api/notes/load');
+                const data = await response.json();
+
+                if (response.ok) {
+                    document.getElementById('notesArea').value = data.content;
+                }
+            } catch (error) {
+                console.error('Error loading notes:', error);
+            }
+        }
+
+        document.getElementById('saveBtn').addEventListener('click', async function() {
+            const content = document.getElementById('notesArea').value;
+
+            document.getElementById('errorMessage').style.display = 'none';
+            document.getElementById('saveMessage').style.display = 'none';
+
+            try {
+                const response = await fetch('/api/notes/save', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ content: content })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    document.getElementById('saveMessage').style.display = 'block';
+                    setTimeout(() => {
+                        document.getElementById('saveMessage').style.display = 'none';
+                    }, 3000);
+                } else {
+                    document.getElementById('errorMessage').textContent = 'Error: ' + data.error;
+                    document.getElementById('errorMessage').style.display = 'block';
+                }
+            } catch (error) {
+                document.getElementById('errorMessage').textContent = 'Error: ' + error.message;
+                document.getElementById('errorMessage').style.display = 'block';
+            }
+        });
+
+        document.getElementById('clearBtn').addEventListener('click', function() {
+            if (confirm('Are you sure you want to clear all notes?')) {
+                document.getElementById('notesArea').value = '';
+            }
+        });
+
+        // Auto-save every 30 seconds
+        setInterval(async function() {
+            const content = document.getElementById('notesArea').value;
+            try {
+                await fetch('/api/notes/save', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ content: content })
+                });
+            } catch (error) {
+                console.error('Auto-save failed:', error);
+            }
+        }, 30000);
+    </script>
+</body>
+</html>

@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculator</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <a href="/" class="back-btn">← Back</a>
+            <h1 class="title">🧮 Calculator</h1>
+        </header>
+
+        <main class="main-content">
+            <div class="calculator-card card">
+                <form id="calculatorForm">
+                    <div class="form-group">
+                        <label for="num1">First Number:</label>
+                        <input type="number" id="num1" step="any" required placeholder="Enter number">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="operation">Operation:</label>
+                        <select id="operation" required>
+                            <option value="">Select Operation</option>
+                            <option value="+">Addition (+)</option>
+                            <option value="-">Subtraction (-)</option>
+                            <option value="*">Multiplication (×)</option>
+                            <option value="/">Division (÷)</option>
+                            <option value="**">Exponentiation (^)</option>
+                            <option value="//">Floor Division (//)</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="num2">Second Number:</label>
+                        <input type="number" id="num2" step="any" required placeholder="Enter number">
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">Calculate</button>
+                </form>
+
+                <div id="result" class="result-section" style="display: none;">
+                    <h3>Result:</h3>
+                    <div class="result-box" id="resultBox"></div>
+                </div>
+
+                <div id="error" class="error-message" style="display: none;"></div>
+            </div>
+        </main>
+
+        <footer class="footer">
+            <p>&copy; 2025 Your Assistant</p>
+        </footer>
+    </div>
+
+    <script>
+        document.getElementById('calculatorForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const num1 = document.getElementById('num1').value;
+            const num2 = document.getElementById('num2').value;
+            const operation = document.getElementById('operation').value;
+            
+            document.getElementById('error').style.display = 'none';
+            document.getElementById('result').style.display = 'none';
+            
+            try {
+                const response = await fetch('/api/calculate', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        num1: num1,
+                        num2: num2,
+                        operation: operation
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    document.getElementById('resultBox').textContent = `${num1} ${operation} ${num2} = ${data.result}`;
+                    document.getElementById('result').style.display = 'block';
+                } else {
+                    document.getElementById('error').textContent = `Error: ${data.error}`;
+                    document.getElementById('error').style.display = 'block';
+                }
+            } catch (error) {
+                document.getElementById('error').textContent = `Error: ${error.message}`;
+                document.getElementById('error').style.display = 'block';
+            }
+        });
+    </script>
+</body>
+</html>

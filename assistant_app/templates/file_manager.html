@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>File Manager</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <a href="/" class="back-btn">← Back</a>
+            <h1 class="title">📁 File Manager</h1>
+        </header>
+
+        <main class="main-content">
+            <div class="file-manager card">
+                <div class="file-tabs">
+                    <button class="tab-btn active" data-tab="read">Read File</button>
+                    <button class="tab-btn" data-tab="write">Write File</button>
+                    <button class="tab-btn" data-tab="list">List Files</button>
+                </div>
+
+                <!-- Read File Tab -->
+                <div id="read-tab" class="tab-content active">
+                    <h3>Read File</h3>
+                    <div class="form-group">
+                        <label for="readFilePath">File Name (from uploads folder):</label>
+                        <input type="text" id="readFilePath" placeholder="example.txt">
+                    </div>
+                    <button id="readBtn" class="btn btn-primary">Read File</button>
+                    <div id="readResult" style="display: none;">
+                        <h4>File Content:</h4>
+                        <div id="fileContent" class="file-content-box"></div>
+                    </div>
+                    <div id="readError" class="error-message" style="display: none;"></div>
+                </div>
+
+                <!-- Write File Tab -->
+                <div id="write-tab" class="tab-content" style="display: none;">
+                    <h3>Write File</h3>
+                    <div class="form-group">
+                        <label for="writeFileName">File Name:</label>
+                        <input type="text" id="writeFileName" placeholder="example.txt">
+                    </div>
+                    <div class="form-group">
+                        <label for="fileContent">File Content:</label>
+                        <textarea id="writeFileContent" rows="8" placeholder="Enter your content here..."></textarea>
+                    </div>
+                    <button id="writeBtn" class="btn btn-primary">Save File</button>
+                    <div id="writeSuccess" class="success-message" style="display: none;">
+                        ✓ File saved successfully!
+                    </div>
+                    <div id="writeError" class="error-message" style="display: none;"></div>
+                </div>
+
+                <!-- List Files Tab -->
+                <div id="list-tab" class="tab-content" style="display: none;">
+                    <h3>Files in Uploads Folder</h3>
+                    <button id="refreshBtn" class="btn btn-secondary">Refresh List</button>
+                    <div id="fileList" class="file-list"></div>
+                    <div id="listError" class="error-message" style="display: none;"></div>
+                </div>
+            </div>
+        </main>
+
+        <footer class="footer">
+            <p>&copy; 2025 Your Assistant</p>
+        </footer>
+    </div>
+
+    <script>
+        // Tab switching
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const tab = this.dataset.tab;
+                document.querySelectorAll('.tab-content').forEach(content => {
+                    content.style.display = 'none';
+                });
+                document.getElementById(tab + '-tab').style.display = 'block';
+                document.querySelectorAll('.tab-btn').forEach(b => {
+                    b.classList.remove('active');
+                });
+                this.classList.add('active');
+            });
+        });
+
+        // Read File
+        document.getElementById('readBtn').addEventListener('click', async function() {
+            const filePath = document.getElementById('readFilePath').value;
+
+            if (!filePath) {
+                alert('Please enter a file name');
+                return;
+            }
+
+            document.getElementById('readError').style.display = 'none';
+            document.getElementById('readResult').style.display = 'none';
+
+            try {
+                const response = await fetch('/api/file/read', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ path: filePath })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    document.getElementById('fileContent').textContent = data.content;
+                    document.getElementById('readResult').style.display = 'block';
+                } else {
+                    document.getElementById('readError').textContent = 'Error: ' + data.error;
+                    document.getElementById('readError').style.display = 'block';
+                }
+            } catch (error) {
+                document.getElementById('readError').textContent = 'Error: ' + error.message;
+                document.getElementById('readError').style.display = 'block';
+            }
+        });
+
+        // Write File
+        document.getElementById('writeBtn').addEventListener('click', async function() {
+            const fileName = document.getElementById('writeFileName').value;
+            const content = document.getElementById('writeFileContent').value;
+
+            if (!fileName) {
+                alert('Please enter a file name');
+                return;
+            }
+
+            document.getElementById('writeError').style.display = 'none';
+            document.getElementById('writeSuccess').style.display = 'none';
+
+            try {
+                const response = await fetch('/api/file/write', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        name: fileName,
+                        content: content
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    document.getElementById('writeSuccess').style.display = 'block';
+                    document.getElementById('writeFileName').value = '';
+                    document.getElementById('writeFileContent').value = '';
+                } else {
+                    document.getElementById('writeError').textContent = 'Error: ' + data.error;
+                    document.getElementById('writeError').style.display = 'block';
+                }
+            } catch (error) {
+                document.getElementById('writeError').textContent = 'Error: ' + error.message;
+                document.getElementById('writeError').style.display = 'block';
+            }
+        });
+
+        // List Files
+        document.getElementById('refreshBtn').addEventListener('click', loadFileList);
+
+        async function loadFileList() {
+            document.getElementById('listError').style.display = 'none';
+            document.getElementById('fileList').innerHTML = '';
+
+            try {
+                const response = await fetch('/api/file/list');
+                const data = await response.json();
+
+                if (response.ok) {
+                    if (data.files.length === 0) {
+                        document.getElementById('fileList').innerHTML = '<p>No files found</p>';
+                    } else {
+                        const listHTML = '<ul class="files-ul">' + 
+                            data.files.map(file => `<li class="file-item">📄 ${file}</li>`).join('') + 
+                            '</ul>';
+                        document.getElementById('fileList').innerHTML = listHTML;
+                    }
+                } else {
+                    document.getElementById('listError').textContent = 'Error: ' + data.error;
+                    document.getElementById('listError').style.display = 'block';
+                }
+            } catch (error) {
+                document.getElementById('listError').textContent = 'Error: ' + error.message;
+                document.getElementById('listError').style.display = 'block';
+            }
+        }
+
+        // Load file list on page load
+        loadFileList();
+    </script>
+</body>
+</html>

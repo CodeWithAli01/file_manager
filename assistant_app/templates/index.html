@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Your Assistant</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1 class="title">🤖 Your Assistant</h1>
+            <p class="subtitle">Welcome! Choose what you'd like to do</p>
+        </header>
+
+        <main class="menu-grid">
+            <a href="/calculator" class="menu-item calculator-card">
+                <div class="card-icon">🧮</div>
+                <h2>Calculator</h2>
+                <p>Perform calculations</p>
+            </a>
+
+            <a href="/games" class="menu-item games-card">
+                <div class="card-icon">🎮</div>
+                <h2>Games</h2>
+                <p>Play KBC or Stone Paper Scissors</p>
+            </a>
+
+            <a href="/file-manager" class="menu-item file-card">
+                <div class="card-icon">📁</div>
+                <h2>File Manager</h2>
+                <p>Read and write files</p>
+            </a>
+
+            <a href="/notes" class="menu-item notes-card">
+                <div class="card-icon">📝</div>
+                <h2>Notes</h2>
+                <p>Create and save notes</p>
+            </a>
+        </main>
+
+        <footer class="footer">
+            <p>&copy; 2025 Your Assistant. All rights reserved.</p>
+        </footer>
+    </div>
+</body>
+</html>

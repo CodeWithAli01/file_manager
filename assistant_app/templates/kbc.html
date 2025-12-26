@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KBC - Kaun Banega Crorepati</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <a href="/games" class="back-btn">← Back</a>
+            <h1 class="title">🎤 KBC - Kaun Banega Crorepati</h1>
+        </header>
+
+        <main class="main-content">
+            <div id="gameStartScreen" class="kbc-card card">
+                <h2>Welcome to KBC!</h2>
+                <p class="prize-info">Win 100$ per correct answer!</p>
+                <button id="startBtn" class="btn btn-primary btn-large">Start Game</button>
+            </div>
+
+            <div id="gameScreen" class="kbc-card card" style="display: none;">
+                <div class="prize-meter">
+                    <p>Current Prize: <span id="currentPrice">0</span>$</p>
+                    <p>Question: <span id="questionNumber">0</span>/5</p>
+                </div>
+
+                <div class="question-section">
+                    <h3 id="question"></h3>
+                </div>
+
+                <form id="answerForm">
+                    <div class="form-group">
+                        <label for="userAnswer">Your Answer:</label>
+                        <input type="text" id="userAnswer" required placeholder="Type your answer here">
+                    </div>
+                    <button type="submit" class="btn btn-primary">Submit Answer</button>
+                </form>
+
+                <div id="feedback" class="feedback-section" style="display: none;">
+                    <p id="feedbackMessage"></p>
+                    <p id="correctAnswerText"></p>
+                    <button id="nextBtn" class="btn btn-secondary">Next Question</button>
+                </div>
+
+                <div id="gameOverScreen" style="display: none;">
+                    <h2>Game Over!</h2>
+                    <p class="final-prize">Final Prize: <span id="finalPrice">0</span>$</p>
+                    <a href="/games" class="btn btn-primary">Back to Games</a>
+                </div>
+            </div>
+        </main>
+
+        <footer class="footer">
+            <p>&copy; 2025 Your Assistant</p>
+        </footer>
+    </div>
+
+    <script>
+        const sessionId = 'session_' + Date.now();
+        let gameActive = false;
+
+        document.getElementById('startBtn').addEventListener('click', async function() {
+            try {
+                const response = await fetch('/api/kbc/start', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ session_id: sessionId })
+                });
+
+                if (response.ok) {
+                    document.getElementById('gameStartScreen').style.display = 'none';
+                    document.getElementById('gameScreen').style.display = 'block';
+                    gameActive = true;
+                    loadNextQuestion();
+                }
+            } catch (error) {
+                alert('Error starting game: ' + error.message);
+            }
+        });
+
+        async function loadNextQuestion() {
+            try {
+                const response = await fetch('/api/kbc/next-question', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ session_id: sessionId })
+                });
+
+                const data = await response.json();
+
+                if (data.status === 'game_over') {
+                    document.getElementById('finalPrice').textContent = data.final_price;
+                    document.getElementById('answerForm').style.display = 'none';
+                    document.getElementById('feedback').style.display = 'none';
+                    document.getElementById('gameOverScreen').style.display = 'block';
+                    gameActive = false;
+                } else {
+                    document.getElementById('question').textContent = data.question;
+                    document.getElementById('currentPrice').textContent = data.current_price;
+                    document.getElementById('questionNumber').textContent = data.question_number;
+                    document.getElementById('userAnswer').value = '';
+                    document.getElementById('answerForm').style.display = 'block';
+                    document.getElementById('feedback').style.display = 'none';
+                }
+            } catch (error) {
+                alert('Error loading question: ' + error.message);
+            }
+        }
+
+        document.getElementById('answerForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            const answer = document.getElementById('userAnswer').value;
+
+            try {
+                const response = await fetch('/api/kbc/answer', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        session_id: sessionId,
+                        answer: answer
+                    })
+                });
+
+                const data = await response.json();
+
+                const feedbackMsg = document.getElementById('feedbackMessage');
+                const correctAnswerText = document.getElementById('correctAnswerText');
+
+                if (data.correct) {
+                    feedbackMsg.className = 'correct-feedback';
+                    feedbackMsg.textContent = '✔ ' + data.message;
+                } else {
+                    feedbackMsg.className = 'wrong-feedback';
+                    feedbackMsg.textContent = '✖ ' + data.message;
+                }
+
+                correctAnswerText.textContent = 'Correct Answer: ' + data.correct_answer;
+                document.getElementById('currentPrice').textContent = data.current_price;
+                document.getElementById('answerForm').style.display = 'none';
+                document.getElementById('feedback').style.display = 'block';
+            } catch (error) {
+                alert('Error submitting answer: ' + error.message);
+            }
+        });
+
+        document.getElementById('nextBtn').addEventListener('click', loadNextQuestion);
+    </script>
+</body>
+</html>

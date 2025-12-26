@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Games</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <a href="/" class="back-btn">← Back</a>
+            <h1 class="title">🎮 Games</h1>
+        </header>
+
+        <main class="main-content">
+            <div class="games-menu">
+                <a href="/kbc" class="game-card kbc-card">
+                    <div class="game-icon">🎤</div>
+                    <h2>KBC (Kaun Banega Crorepati)</h2>
+                    <p>Answer questions and win money!</p>
+                </a>
+
+                <a href="/spc" class="game-card spc-card">
+                    <div class="game-icon">✋</div>
+                    <h2>Stone Paper Scissors</h2>
+                    <p>Play against the computer</p>
+                </a>
+            </div>
+        </main>
+
+        <footer class="footer">
+            <p>&copy; 2025 Your Assistant</p>
+        </footer>
+    </div>
+</body>
+</html>
